@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Нарисуй звук — The Onyx Dev</title>
+    <style>
+      :root {
+        --bg0: #080a0f;
+        --bg1: #0e131c;
+        --card: #141a23;
+        --card2: #1b222d;
+        --border: #2a313c;
+        --text: #f0f4f8;
+        --muted: #8b949e;
+        --cyan: #58c7ff;
+        --ember: #ff9a3c;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--bg0);
+        color: var(--text);
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 28px 16px 48px;
+        position: relative;
+        overflow-x: hidden;
+      }
+      body::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(60% 45% at 50% 0%, rgba(255, 154, 60, 0.12), transparent 70%),
+          radial-gradient(55% 40% at 80% 100%, rgba(88, 199, 255, 0.1), transparent 70%);
+        pointer-events: none;
+        z-index: 0;
+      }
+      header, main, footer { position: relative; z-index: 1; width: 100%; }
+      header { text-align: center; margin-bottom: 24px; }
+      h1 {
+        font-size: clamp(26px, 7vw, 40px);
+        margin: 0;
+        font-weight: 800;
+        letter-spacing: -0.8px;
+      }
+      h1 .accent {
+        background: linear-gradient(100deg, var(--ember), var(--cyan));
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
+      }
+      .sub {
+        color: var(--muted);
+        font-size: clamp(13px, 3.4vw, 15px);
+        margin-top: 8px;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+      .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 16px;
+        box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      .panel-label {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 1.2px;
+        margin-bottom: 12px;
+        color: var(--muted);
+      }
+      .axis-y { color: var(--cyan); }
+      .axis-x { color: var(--ember); }
+      canvas {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+        background: #000;
+        touch-action: none;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      }
+      #draw { aspect-ratio: 2 / 1; cursor: crosshair; }
+      #spectro { aspect-ratio: 2 / 1; }
+      .spec-empty {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        aspect-ratio: 2 / 1;
+        border-radius: 12px;
+        background: #000;
+        color: var(--muted);
+        font-size: 14px;
+        text-align: center;
+        padding: 0 24px;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+      }
+      .draw-tools {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-top: 12px;
+      }
+      .presets { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip {
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--card2);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: border-color 0.15s, color 0.15s;
+      }
+      .chip:hover { border-color: var(--cyan); color: var(--cyan); }
+      .brush {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto;
+        color: var(--muted);
+        font-size: 12px;
+        min-width: 150px;
+        flex: 1 1 160px;
+      }
+      .brush input { flex: 1; accent-color: var(--ember); }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+      }
+      button {
+        padding: 14px 18px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--card2);
+        color: var(--text);
+        font-size: 15px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: border-color 0.15s, background 0.15s, transform 0.05s, opacity 0.15s;
+      }
+      button:active { transform: translateY(1px); }
+      button:disabled { opacity: 0.4; cursor: default; }
+      .actions button { flex: 1 1 auto; }
+      .btn-primary {
+        flex: 2 1 220px !important;
+        background: linear-gradient(180deg, #ffb062, var(--ember));
+        color: #1a1200;
+        border: none;
+        box-shadow: 0 6px 18px rgba(255, 154, 60, 0.25);
+      }
+      .btn-primary:hover { filter: brightness(1.05); }
+      .btn-listen {
+        border-color: rgba(88, 199, 255, 0.5);
+        color: var(--cyan);
+      }
+      .btn-listen:not(:disabled):hover {
+        background: rgba(88, 199, 255, 0.12);
+        border-color: var(--cyan);
+      }
+      .btn-listen.playing {
+        animation: pulse 1s ease-in-out infinite;
+        border-color: var(--cyan);
+      }
+      @keyframes pulse {
+        50% { background: rgba(88, 199, 255, 0.18); }
+      }
+      button.ghost:hover:not(:disabled) { border-color: var(--muted); }
+      footer {
+        margin-top: 34px;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+      }
+      footer b { color: var(--text); }
+      @media (max-width: 520px) {
+        .btn-primary { flex-basis: 100% !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Нарисуй <span class="accent">звук</span></h1>
+      <div class="sub">Рисуешь картинку → слышишь её → видишь, как она проявляется из звука</div>
+    </header>
+    <main>
+      <section class="panel">
+        <div class="panel-label">
+          <span class="axis-y">↑ частота</span>
+          <span class="axis-x">время →</span>
+        </div>
+        <canvas id="draw" width="512" height="256"></canvas>
+        <div class="draw-tools">
+          <div id="presets" class="presets"></div>
+          <label class="brush">Кисть<input id="brush" type="range" min="4" max="40" value="16" /></label>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="actions">
+          <button id="play" class="btn-primary">Превратить в звук</button>
+          <button id="listen" class="btn-listen" disabled>▶ Послушать</button>
+          <button id="save" class="ghost" disabled>Скачать .wav</button>
+          <button id="clear" class="ghost">Очистить</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-label">
+          <span>Спектрограмма звука</span>
+          <span class="axis-y">то, что «видит» программа в звуке</span>
+        </div>
+        <div id="spec-wrap">
+          <div class="spec-empty">Нажми «Превратить в звук» — рисунок проявится здесь прямо из звука, пока он играет.</div>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <b>The Onyx Dev</b> — IT простыми словами
+    </footer>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
